@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>第五人格赛事梦之队平台</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      margin: 0;
+      background: url("image.jpg") no-repeat center center fixed;
+      background-size: cover;
+      color: #fff;
+      backdrop-filter: blur(10px);
+    }
+    /* 背景模糊层 */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      z-index: -1;
+    }
+
+    header {
+      text-align: center;
+      background: rgba(20, 20, 20, 0.6);
+      color: #f9f9f9;
+      padding: 20px 0;
+      font-size: 28px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    section {
+      background: rgba(255, 255, 255, 0.2);
+      margin: 25px auto;
+      width: 90%;
+      max-width: 800px;
+      padding: 20px 25px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      animation: fadeIn 0.8s ease;
+    }
+
+    h3 {
+      border-left: 6px solid #5c9ded;
+      padding-left: 10px;
+      color: #fff;
+    }
+
+    select, input {
+      padding: 6px;
+      font-size: 14px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: none;
+      width: 180px;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #ddd;
+    }
+
+    option {
+      color: #000;
+    }
+
+    button {
+      background: linear-gradient(90deg, #5c9ded, #58d68d);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      opacity: 0.9;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      color: #fff;
+    }
+
+    th, td {
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 8px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    th {
+      background-color: rgba(92, 157, 237, 0.5);
+      color: #fff;
+    }
+
+    .score-input { width: 60px; text-align: center; }
+    .budget {
+      font-size: 16px;
+      margin-top: 10px;
+      color: #fff;
+      font-weight: bold;
+    }
+    #adminSection { display: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>第五人格梦之队赛事平台</header>
+
+  <section>
+    <h3>🔐 管理员登录</h3>
+    <input type="password" id="adminPassword" placeholder="请输入管理员密码">
+    <button id="loginBtn">登录</button>
+  </section>
+
+  <section>
+    <h3>🎮 选出你的梦之队</h3>
+    <label>玩家ID：</label>
+    <input type="text" id="playerId" placeholder="请输入你的ID"><br><br>
+    <div id="selectors"></div>
+    <div class="budget" id="budgetDisplay">当前花费：0 / 21 点</div>
+    <button id="confirmBtn">确认梦之队</button>
+  </section>
+
+  <section id="adminSection">
+    <h3>🧾 管理员打分（每人满分20）</h3>
+    <div id="scoreInputs"></div>
+    <button id="updateScores">更新所有梦之队得分</button>
+  </section>
+
+  <section>
+    <h3>🏆 实时排行榜</h3>
+    <table id="leaderboard">
+      <thead>
+        <tr><th>排名</th><th>玩家ID</th><th>阵容</th><th>总分</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script>
+    const roles = {
+      "操作手": [
+        { name: "Nanako", value: 5 }, { name: "487", value: 5 },
+        { name: "Red", value: 4 }, { name: "koting", value: 4 },
+        { name: "18", value: 4 }, { name: "Czai", value: 3 },
+        { name: "xy", value: 3 }, { name: "Maom", value: 3 }, { name: "Lin", value: 3 }
+      ],
+      "牵制位": [
+        { name: "Persica", value: 5 }, { name: "Huac", value: 4 }, { name: "tian", value: 4 },
+        { name: "Leil", value: 4 }, { name: "Long", value: 4 }, { name: "ac", value: 3 },
+        { name: "ppxia", value: 3 }, { name: "stian", value: 3 }, { name: "Chen", value: 3 },
+        { name: "xen", value: 3 }, { name: "unicorn", value: 2 }, { name: "Libao", value: 2 },
+        { name: "lancelot", value: 2 }, { name: "Xmiao5", value: 2 }, { name: "Yuan", value: 2 }
+      ],
+      "救人位": [
+        { name: "heart", value: 5 }, { name: "XMX", value: 5 }, { name: "XingH", value: 4 },
+        { name: "XiaoX", value: 4 }, { name: "Huiyi", value: 4 }, { name: "kucao", value: 4 },
+        { name: "lion", value: 3 }, { name: "Yihua", value: 3 }, { name: "NAN", value: 3 },
+        { name: "eleven", value: 3 }, { name: "Tao", value: 3 }
+      ],
+      "指挥位": [
+        { name: "AK", value: 5 }, { name: "XiaoD", value: 5 }, { name: "Jelly", value: 5 },
+        { name: "Guoker", value: 4 }, { name: "Drop", value: 3 },
+        { name: "silverzhi", value: 3 }, { name: "Gougou", value: 3 }
+      ],
+      "监管者": [
+        { name: "Jin", value: 5 }, { name: "bailu", value: 5 }, { name: "choai", value: 5 },
+        { name: "xawm", value: 4 }, { name: "N1e", value: 4 }, { name: "ppei", value: 4 },
+        { name: "zz9", value: 4 }, { name: "Dongx", value: 4 }, { name: "mhxm", value: 3 },
+        { name: "Yeyv", value: 3 }, { name: "Yan", value: 3 }, { name: "tzym", value: 2 },
+        { name: "Qiu", value: 2 }, { name: "9u", value: 2 }, { name: "mlx", value: 2 },
+        { name: "ALi", value: 2 }, { name: "suda", value: 2 }
+      ]
+    };
+
+    const BUDGET_LIMIT = 21;
+    const ADMIN_PASSWORD = "admin123";
+    const selectorsDiv = document.getElementById("selectors");
+    const budgetDisplay = document.getElementById("budgetDisplay");
+    const adminSection = document.getElementById("adminSection");
+
+    function initSelectors() {
+      for (const role in roles) {
+        const div = document.createElement("div");
+        div.innerHTML = `
+          <label>${role}：</label>
+          <select id="${role}">
+            ${roles[role].map(p => `<option value="${p.name}" data-value="${p.value}">${p.name}（${p.value}点）</option>`).join("")}
+          </select>
+        `;
+        selectorsDiv.appendChild(div);
+      }
+    }
+
+    function getCurrentTotal() {
+      let total = 0;
+      for (const role in roles) {
+        const sel = document.getElementById(role);
+        total += parseInt(sel.selectedOptions[0].dataset.value);
+      }
+      return total;
+    }
+
+    function updateBudgetDisplay() {
+      const total = getCurrentTotal();
+      budgetDisplay.textContent = `当前花费：${total} / ${BUDGET_LIMIT} 点`;
+      budgetDisplay.style.color = total > BUDGET_LIMIT ? "red" : "#fff";
+    }
+
+    function initScoreInputs() {
+      const container = document.getElementById("scoreInputs");
+      for (const role in roles) {
+        const title = document.createElement("h4");
+        title.textContent = `【${role}】`;
+        container.appendChild(title);
+        roles[role].forEach(p => {
+          const div = document.createElement("div");
+          div.innerHTML = `${p.name}：<input type="number" id="score_${p.name}" class="score-input" min="0" max="20" value="0">`;
+          container.appendChild(div);
+        });
+      }
+    }
+
+    function loadLeaderboard() {
+      const data = JSON.parse(localStorage.getItem("dreamTeams") || "[]");
+      const tbody = document.querySelector("#leaderboard tbody");
+      tbody.innerHTML = "";
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="4">暂无梦之队数据</td></tr>`;
+        return;
+      }
+      data.sort((a, b) => b.totalScore - a.totalScore);
+      data.forEach((team, i) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${team.id}</td>
+          <td>${team.lineup.map(x => x.name).join("、")}</td>
+          <td>${team.totalScore ?? 0}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    document.getElementById("confirmBtn").addEventListener("click", () => {
+      const id = document.getElementById("playerId").value.trim();
+      if (!id) return alert("请输入玩家ID！");
+      const total = getCurrentTotal();
+      if (total > BUDGET_LIMIT) return alert("超出21点限制，请调整阵容！");
+      const lineup = Object.keys(roles).map(role => {
+        const sel = document.getElementById(role);
+        return { name: sel.value, value: parseInt(sel.selectedOptions[0].dataset.value) };
+      });
+      let data = JSON.parse(localStorage.getItem("dreamTeams") || "[]");
+      if (data.find(p => p.id === id)) return alert("该ID已提交过梦之队！");
+      data.push({ id, lineup, totalScore: 0 });
+      localStorage.setItem("dreamTeams", JSON.stringify(data));
+      alert("梦之队已成功录入！");
+      loadLeaderboard();
+    });
+
+    document.getElementById("updateScores").addEventListener("click", () => {
+      let data = JSON.parse(localStorage.getItem("dreamTeams") || "[]");
+      if (!data.length) return alert("暂无梦之队！");
+      const scoreMap = {};
+      for (const role in roles) {
+        roles[role].forEach(p => {
+          const val = parseInt(document.getElementById(`score_${p.name}`).value || "0");
+          scoreMap[p.name] = isNaN(val) ? 0 : val;
+        });
+      }
+      data.forEach(team => {
+        team.totalScore = team.lineup.reduce((sum, p) => sum + (scoreMap[p.name] || 0), 0);
+      });
+      localStorage.setItem("dreamTeams", JSON.stringify(data));
+      loadLeaderboard();
+      alert("✅ 分数已更新！");
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const pwd = document.getElementById("adminPassword").value;
+      if (pwd === ADMIN_PASSWORD) {
+        adminSection.style.display = "block";
+        alert("欢迎，管理员！");
+      } else {
+        alert("密码错误！");
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initSelectors();
+      initScoreInputs();
+      updateBudgetDisplay();
+      loadLeaderboard();
+      document.querySelectorAll("select").forEach(sel => sel.addEventListener("change", updateBudgetDisplay));
+    });
+  </script>
+</body>
+</html>
